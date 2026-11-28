@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kalkulator Konveksi & HPP Kaos</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Menghilangkan panah spinner pada input number agar rapi di mobile */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Smooth scrolling & safe area untuk mobile */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pb-safe {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Container Utama Mobile-First (Maksimal lebar tablet/mobile di layar besar agar tetap seperti aplikasi HP) -->
+    <div class="max-w-lg mx-auto min-h-screen bg-slate-50 shadow-xl flex flex-col relative">
+        
+        <!-- Header Aplikasi (Sticky Top) -->
+        <header class="sticky top-0 z-30 bg-gradient-to-r from-slate-900 via-slate-800 to-blue-900 text-white px-4 py-3.5 shadow-md">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-blue-500/20 border border-blue-400/30 p-2 rounded-xl">
+                        <i data-lucide="shirt" class="w-5 h-5 text-blue-300"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base font-bold tracking-tight leading-tight">CALCULATOR ORBIT</h1>
+                        <p class="text-[11px] text-slate-300 font-medium">Estimasi Kain & HPP Produksi Kaos</p>
+                    </div>
+                </div>
+                <button onclick="copySummaryToWhatsApp()" class="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-600 active:scale-95 transition text-white text-xs font-semibold px-3 py-2 rounded-xl shadow-sm">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                    <span>Salin WA</span>
+                </button>
+            </div>
+
+            <!-- Mini Summary Bar di Header -->
+            <div class="mt-3 pt-2.5 border-t border-white/10 grid grid-cols-3 gap-2 text-center">
+                <div class="bg-white/5 rounded-lg py-1.5 px-2">
+                    <span class="block text-[10px] text-slate-300 uppercase tracking-wider">Total Order</span>
+                    <span id="header-total-pcs" class="text-sm font-bold text-white">197 Pcs</span>
+                </div>
+                <div class="bg-white/5 rounded-lg py-1.5 px-2">
+                    <span class="block text-[10px] text-slate-300 uppercase tracking-wider">Total Kain</span>
+                    <span id="header-total-kg" class="text-sm font-bold text-blue-300">44.50 Kg</span>
+                </div>
+                <div class="bg-white/5 rounded-lg py-1.5 px-2">
+                    <span class="block text-[10px] text-slate-300 uppercase tracking-wider">HPP Roll/Pcs</span>
+                    <span id="header-hpp-roll" class="text-sm font-bold text-emerald-300">Rp 33.760</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Toast Notification (Pengganti alert) -->
+        <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+            <div class="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 border border-slate-700">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                <span id="toast-message">Pesan notifikasi</span>
+            </div>
+        </div>
+
+        <!-- KONTEN UTAMA -->
+        <main class="flex-1 p-4 pb-safe space-y-4">
+
+            <!-- ========================================== -->
+            <!-- TAB 1: INPUT PESANAN & SPESIFIKASI         -->
+            <!-- ========================================== -->
+            <section id="tab-pesanan" class="space-y-4">
+                
+                <!-- Card Spesifikasi Bahan & Model -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-blue-600"></i>
+                            Spesifikasi Bahan & Jahit
+                        </h2>
+                        <span id="badge-fabric-summary" class="text-[11px] font-semibold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full border border-blue-100">
+                            Combed 30s • Tua
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- Jenis Bahan -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Bahan</label>
+                            <select id="select-fabric" onchange="recalculate()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                                <option value="Combed 30s" selected>Combed 30s</option>
+                                <option value="Combed 24s">Combed 24s</option>
+                                <option value="Carded 30s">Carded 30s</option>
+                                <option value="Carded 24s">Carded 24s</option>
+                                <option value="PE">PE (Polyester)</option>
+                            </select>
+                        </div>
+
+                        <!-- Kategori Warna -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori Warna</label>
+                            <select id="select-color" onchange="recalculate()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                                <option value="Muda">Warna Muda</option>
+                                <option value="Sedang">Warna Sedang</option>
+                                <option value="Tua" selected>Warna Tua</option>
+                                <option value="Spesial">Warna Spesial</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- Model Kaos -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Model Kaos</label>
+                            <select id="select-model" onchange="recalculate()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                                <option value="O-Neck" selected>O-Neck (Standar)</option>
+                                <option value="V-Neck">V-Neck</option>
+                                <option value="Wangki">Wangki / Polo</option>
+                            </select>
+                        </div>
+
+                        <!-- Mode Konversi Kg -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Metode Rasio Kg</label>
+                            <select id="select-ratio-mode" onchange="recalculate()" class="w-full bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold rounded-xl p-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                                <option value="standard" selected>Standar Sheet (5/Kg)</option>
+                                <option value="precision">Presisi Ukuran (3-5/Kg)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Toggle Ongkos Jahit & Harga Jual -->
+                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-semibold text-slate-700 block">Sertakan Ongkos Cutting & Jahit</span>
+                            <span id="info-sewing-rate" class="text-[11px] text-slate-500">Pendek Rp 7.000 • Panjang Rp 7.500</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-sewing" checked onchange="recalculate()" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Card Rincian Ukuran Pesanan -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="list-ordered" class="w-4 h-4 text-blue-600"></i>
+                                Rincian Jumlah Pesanan
+                            </h2>
+                            <p class="text-[11px] text-slate-500">Isi jumlah pcs tiap ukuran & model lengan</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="resetOrders()" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-lg transition active:scale-95">
+                                Reset ke 0
+                            </button>
+                            <button onclick="fillSampleOrders()" class="text-[11px] font-semibold bg-blue-50 hover:bg-blue-100 text-blue-700 px-2.5 py-1.5 rounded-lg border border-blue-200 transition active:scale-95">
+                                Isi Contoh
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Legenda Kolom -->
+                    <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/60 grid grid-cols-4 gap-1 text-[10px] font-semibold text-slate-600 text-center">
+                        <div>L. Pendek</div>
+                        <div>L. Panjang</div>
+                        <div>Pdk+Manset</div>
+                        <div>Pjg+RIB</div>
+                    </div>
+
+                    <!-- Daftar Card per Ukuran (Mobile-friendly matrix) -->
+                    <div id="order-rows-container" class="space-y-2.5">
+                        <!-- Di-generate via JavaScript -->
+                    </div>
+
+                    <!-- Total Bawah Tabel Pesanan -->
+                    <div class="bg-slate-900 text-white rounded-xl p-3 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-300 block">Total Keseluruhan Order</span>
+                            <span id="summary-sleeve-breakdown" class="text-[11px] text-blue-300">Pdk: 97 • Pjg: 1 • Mst: 97 • RIB: 2</span>
+                        </div>
+                        <div class="text-right">
+                            <span id="table-grand-total" class="text-lg font-extrabold text-emerald-400">197</span>
+                            <span class="text-xs font-medium text-slate-300 ml-0.5">Pcs</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tombol Cepat ke Tab Hasil -->
+                <button onclick="switchTab('hpp')" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm py-3.5 px-4 rounded-2xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition">
+                    <span>Lihat Rincian Belanja Kain & HPP</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- TAB 2: BELANJA KAIN & KALKULATOR HPP       -->
+            <!-- ========================================== -->
+            <section id="tab-hpp" class="hidden space-y-4">
+
+                <!-- Card Perbandingan Utama: Ecer vs Roll -->
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Kartu Harga Ecer -->
+                    <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">Ecer (&lt;25Kg)</span>
+                        </div>
+                        <div class="mt-2">
+                            <span class="text-[11px] text-slate-500 block">Total Belanja Kain</span>
+                            <span id="card-ecer-fabric-total" class="text-sm font-extrabold text-slate-800">Rp 6.135.425</span>
+                        </div>
+                        <div class="mt-2.5 pt-2 border-t border-slate-100">
+                            <span class="text-[11px] text-slate-500 block">HPP / Pcs</span>
+                            <span id="card-ecer-hpp" class="text-base font-extrabold text-amber-600">Rp 38.144</span>
+                        </div>
+                    </div>
+
+                    <!-- Kartu Harga Roll -->
+                    <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-3.5 shadow-md relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-950 bg-emerald-200 px-2 py-0.5 rounded-md">Roll (&gt;25Kg)</span>
+                            <span id="badge-hemat" class="text-[10px] font-semibold bg-white/20 px-1.5 py-0.5 rounded">Hemat 11%</span>
+                        </div>
+                        <div class="mt-2">
+                            <span class="text-[11px] text-emerald-100 block">Total Belanja Kain</span>
+                            <span id="card-roll-fabric-total" class="text-sm font-extrabold text-white">Rp 5.272.225</span>
+                        </div>
+                        <div class="mt-2.5 pt-2 border-t border-white/15">
+                            <span class="text-[11px] text-emerald-100 block">HPP / Pcs</span>
+                            <span id="card-roll-hpp" class="text-base font-extrabold text-white">Rp 33.762</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Rincian Kebutuhan Belanja Kain (Kg & Rupiah) -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="shopping-bag" class="w-4 h-4 text-blue-600"></i>
+                            Rincian Belanja Kain & RIB
+                        </h2>
+                        <span id="badge-total-kg" class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg">
+                            Total: 44.50 Kg
+                        </span>
+                    </div>
+
+                    <div id="fabric-breakdown-list" class="divide-y divide-slate-100 text-xs">
+                        <!-- Di-generate via JS -->
+                    </div>
+
+                    <!-- Catatan Rumus Spreadsheet -->
+                    <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-2.5 text-[11px] text-blue-800 flex items-start gap-2">
+                        <i data-lucide="info" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                        <p id="formula-note">
+                            Menggunakan standar spreadsheet: 1 Kg = 5 pcs, RIB Kaos 5%, RIB Lengan Panjang 7%, dan Manset Lengan Pendek 5% dari porsi kain terkait.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Card Rincian Struktur HPP per Pcs -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="calculator" class="w-4 h-4 text-blue-600"></i>
+                        Rincian Modal (HPP) per Pcs
+                    </h2>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-500">
+                                    <th class="py-2 font-semibold">Komponen Biaya</th>
+                                    <th class="py-2 font-semibold text-right">Ecer</th>
+                                    <th class="py-2 font-semibold text-right text-emerald-700">Roll</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hpp-detail-tbody" class="divide-y divide-slate-100">
+                                <!-- Di-generate via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Card Simulasi Harga Jual & Profit -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+                            Simulasi Harga Jual & Profit
+                        </h2>
+                        <span class="text-[11px] font-medium text-slate-500">Basis HPP Roll</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Harga Jual ke Konsumen / Pcs (Rp)</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">Rp</span>
+                            <input type="number" id="input-selling-price" value="55000" step="500" oninput="recalculate()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 font-bold text-sm rounded-xl pl-9 pr-4 py-2.5 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                        </div>
+                        <!-- Quick preset margin buttons -->
+                        <div class="flex gap-1.5 mt-2">
+                            <button onclick="setMarginPreset(1.3)" class="text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg transition">+30%</button>
+                            <button onclick="setMarginPreset(1.5)" class="text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg transition">+50%</button>
+                            <button onclick="setMarginPreset(1.75)" class="text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg transition">+75%</button>
+                            <button onclick="setMarginPreset(2.0)" class="text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg transition">2x Lipat</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 grid grid-cols-2 gap-3">
+                        <div>
+                            <span class="text-[11px] text-slate-500 block">Profit Bersih / Pcs</span>
+                            <span id="profit-per-pcs" class="text-sm font-extrabold text-emerald-600">Rp 21.238</span>
+                            <span id="profit-margin-pct" class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded ml-1">38.6%</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-[11px] text-slate-500 block">Total Profit Order</span>
+                            <span id="profit-total-order" class="text-sm font-extrabold text-slate-900">Rp 4.183.886</span>
+                            <span id="total-revenue-order" class="text-[10px] text-slate-500 block">Omzet: Rp 10.835.000</span>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+
+            <!-- ========================================== -->
+            <!-- TAB 3: MASTER HARGA & PENGATURAN           -->
+            <!-- ========================================== -->
+            <section id="tab-master" class="hidden space-y-4">
+                
+                <!-- Header Master Harga -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="database" class="w-4 h-4 text-blue-600"></i>
+                                Database Master Harga
+                            </h2>
+                            <p class="text-[11px] text-slate-500">Edit harga sesuai toko kain Anda (tersimpan otomatis)</p>
+                        </div>
+                        <button onclick="resetMasterPrices()" class="text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1.5 rounded-lg border border-rose-200 transition">
+                            Reset Default
+                        </button>
+                    </div>
+
+                    <!-- Opsi Harga RIB Roll -->
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-semibold text-slate-700 block">Harga RIB Saat Beli Roll</span>
+                            <span class="text-[11px] text-slate-500">Ikuti harga Roll bahan utama (sesuai sheet)</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="toggle-rib-roll-match" checked onchange="saveMasterSettings()" class="sr-only peer">
+                            <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Master Harga Kain Utama -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">1. Harga Bahan Kain Utama (/Kg)</h3>
+                        <select id="master-fabric-select" onchange="renderMasterTables()" class="bg-blue-50 border border-blue-200 text-blue-800 text-xs font-bold rounded-lg px-2.5 py-1 outline-none">
+                            <option value="Combed 30s">Combed 30s</option>
+                            <option value="Combed 24s">Combed 24s</option>
+                            <option value="Carded 30s">Carded 30s</option>
+                            <option value="Carded 24s">Carded 24s</option>
+                            <option value="PE">PE</option>
+                        </select>
+                    </div>
+
+                    <div id="master-fabric-editor" class="space-y-2">
+                        <!-- Di-generate via JS -->
+                    </div>
+                </div>
+
+                <!-- Master Harga RIB -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">2. Harga RIB / Kerah / Manset (/Kg)</h3>
+                    <p class="text-[11px] text-slate-500 -mt-2">Menampilkan harga RIB untuk bahan terpilih di atas</p>
+                    <div id="master-rib-editor" class="space-y-2">
+                        <!-- Di-generate via JS -->
+                    </div>
+                </div>
+
+                <!-- Master Ongkos Cutting & Jahit -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">3. Ongkos Cutting + Jahit (/Pcs)</h3>
+                    <div id="master-sewing-editor" class="space-y-2.5">
+                        <!-- Di-generate via JS -->
+                    </div>
+                </div>
+
+                <!-- Referensi Ukuran Kain (cm per Kg) dari Spreadsheet -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">4. Referensi Panjang Kain per Kg</h3>
+                    <div class="grid grid-cols-5 gap-1.5 text-center text-[11px]">
+                        <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/60">
+                            <span class="block font-bold text-slate-700">Cmb 30s</span>
+                            <span class="text-blue-600 font-semibold">300 cm</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/60">
+                            <span class="block font-bold text-slate-700">Cmb 24s</span>
+                            <span class="text-blue-600 font-semibold">240 cm</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/60">
+                            <span class="block font-bold text-slate-700">Crd 30s</span>
+                            <span class="text-blue-600 font-semibold">300 cm</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/60">
+                            <span class="block font-bold text-slate-700">Crd 24s</span>
+                            <span class="text-blue-600 font-semibold">240 cm</span>
+                        </div>
+                        <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/60">
+                            <span class="block font-bold text-slate-700">PE</span>
+                            <span class="text-blue-600 font-semibold">280 cm</span>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+        <!-- BOTTOM NAVIGATION BAR (Mobile App Style) -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 z-40 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+            <div class="grid grid-cols-3 gap-1">
+                <button onclick="switchTab('pesanan')" id="nav-btn-pesanan" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-blue-600 bg-blue-50/80 font-semibold transition">
+                    <i data-lucide="clipboard-list" class="w-5 h-5 mb-0.5"></i>
+                    <span class="text-[11px]">Pesanan</span>
+                </button>
+                <button onclick="switchTab('hpp')" id="nav-btn-hpp" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 hover:bg-slate-50 font-medium transition">
+                    <i data-lucide="calculator" class="w-5 h-5 mb-0.5"></i>
+                    <span class="text-[11px]">Belanja & HPP</span>
+                </button>
+                <button onclick="switchTab('master')" id="nav-btn-master" class="nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 hover:bg-slate-50 font-medium transition">
+                    <i data-lucide="settings-2" class="w-5 h-5 mb-0.5"></i>
+                    <span class="text-[11px]">Master Harga</span>
+                </button>
+            </div>
+        </nav>
+
+    </div>
+
+    <!-- JAVASCRIPT LOGIKA & DATA SPREADSHEET -->
+    <script>
+        // 1. KONSTANTA & DATA DEFAULT SESUAI SPREADSHEET
+        const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'XXXXL'];
+        const COLORS = ['Muda', 'Sedang', 'Tua', 'Spesial'];
+        const FABRICS = ['Combed 30s', 'Combed 24s', 'Carded 30s', 'Carded 24s', 'PE'];
+        const MODELS = ['O-Neck', 'V-Neck', 'Wangki'];
+
+        // Rasio kaos per Kg jika mode presisi dipilih (sesuai kolom J di spreadsheet)
+        const PRECISION_PCS_PER_KG = {
+            'XS': 5,
+            'S': 4,
+            'M': 4,
+            'L': 4,
+            'XL': 3,
+            'XXL': 3,
+            'XXXL': 3,
+            'XXXXL': 3
+        };
+
+        // Data contoh persis dari spreadsheet (Total = 197 pcs)
+        const SAMPLE_ORDERS = {
+            'XS':    { pendek: 2,  panjang: 0, manset: 2,  rib: 0 },
+            'S':     { pendek: 0,  panjang: 1, manset: 0,  rib: 2 },
+            'M':     { pendek: 3,  panjang: 0, manset: 3,  rib: 0 },
+            'L':     { pendek: 2,  panjang: 0, manset: 2,  rib: 0 },
+            'XL':    { pendek: 20, panjang: 0, manset: 20, rib: 0 },
+            'XXL':   { pendek: 30, panjang: 0, manset: 30, rib: 0 },
+            'XXXL':  { pendek: 10, panjang: 0, manset: 10, rib: 0 },
+            'XXXXL': { pendek: 30, panjang: 0, manset: 30, rib: 0 }
+        };
+
+        // Database Harga Default (Ecer & Roll per Kg, Harga RIB, Ongkos Jahit)
+        const DEFAULT_MASTER_DATA = {
+            fabricPrices: {
+                'Carded 30s': {
+                    'Muda':    { ecer: 118500, roll: 103500 },
+                    'Sedang':  { ecer: 121500, roll: 106500 },
+                    'Tua':     { ecer: 124500, roll: 109500 },
+                    'Spesial': { ecer: 128500, roll: 113500 }
+                },
+                'Carded 24s': {
+                    'Muda':    { ecer: 116500, roll: 101500 },
+                    'Sedang':  { ecer: 119500, roll: 104500 },
+                    'Tua':     { ecer: 122500, roll: 107500 },
+                    'Spesial': { ecer: 126500, roll: 111500 }
+                },
+                'Combed 30s': {
+                    'Muda':    { ecer: 128500, roll: 113500 },
+                    'Sedang':  { ecer: 131500, roll: 116500 },
+                    'Tua':     { ecer: 138500, roll: 122500 },
+                    'Spesial': { ecer: 141500, roll: 125500 }
+                },
+                'Combed 24s': {
+                    'Muda':    { ecer: 126500, roll: 111500 },
+                    'Sedang':  { ecer: 129500, roll: 114500 },
+                    'Tua':     { ecer: 135500, roll: 120500 },
+                    'Spesial': { ecer: 139500, roll: 123500 }
+                },
+                'PE': {
+                    'Muda':    { ecer: 95000,  roll: 85000 },
+                    'Sedang':  { ecer: 98000,  roll: 88000 },
+                    'Tua':     { ecer: 102000, roll: 92000 },
+                    'Spesial': { ecer: 105000, roll: 95000 }
+                }
+            },
+            ribPrices: {
+                'PE':         { 'Muda': 118500, 'Sedang': 103500, 'Tua': 121500, 'Spesial': 106500 },
+                'Carded 30s': { 'Muda': 116500, 'Sedang': 101500, 'Tua': 119500, 'Spesial': 104500 },
+                'Carded 24s': { 'Muda': 128500, 'Sedang': 113500, 'Tua': 131500, 'Spesial': 116500 },
+                'Combed 30s': { 'Muda': 126500, 'Sedang': 111500, 'Tua': 129500, 'Spesial': 114500 },
+                'Combed 24s': { 'Muda': 126500, 'Sedang': 111500, 'Tua': 129500, 'Spesial': 114500 }
+            },
+            sewingRates: {
+                'O-Neck': { pendek: 7000,  panjang: 7500 },
+                'V-Neck': { pendek: 8000,  panjang: 8000 },
+                'Wangki': { pendek: 10000, panjang: 11000 }
+            },
+            ribRollMatchesMainRoll: true
+        };
+
+        // State Aplikasi
+        let orders = JSON.parse(JSON.stringify(SAMPLE_ORDERS));
+        let masterData = loadMasterData();
+        let lastCalculationResult = null;
+
+        // 2. FUNGSI PENYIMPANAN LOCALSTORAGE
+        function loadMasterData() {
+            try {
+                const saved = localStorage.getItem('konveksi_master_data_v1');
+                if (saved) {
+                    return JSON.parse(saved);
+                }
+            } catch (e) {
+                console.error('Gagal memuat localStorage:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_MASTER_DATA));
+        }
+
+        function saveMasterData() {
+            try {
+                localStorage.setItem('konveksi_master_data_v1', JSON.stringify(masterData));
+            } catch (e) {
+                console.error('Gagal menyimpan ke localStorage:', e);
+            }
+        }
+
+        // 3. FORMATTER RUPIAH & ANGKA
+        function formatRp(num) {
+            if (isNaN(num) || !isFinite(num)) return 'Rp 0';
+            return 'Rp ' + Math.round(num).toLocaleString('id-ID');
+        }
+
+        function formatKg(num) {
+            if (isNaN(num) || !isFinite(num)) return '0.00 Kg';
+            return num.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kg';
+        }
+
+        // 4. NOTIFIKASI TOAST
+        let toastTimeout;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const text = document.getElementById('toast-message');
+            text.textContent = msg;
+            box.classList.remove('opacity-0', '-translate-y-2');
+            box.classList.add('opacity-100', 'translate-y-0');
+            
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.classList.remove('opacity-100', 'translate-y-0');
+                box.classList.add('opacity-0', '-translate-y-2');
+            }, 2500);
+        }
+
+        // 5. RENDER INPUT PESANAN PER UKURAN
+        function renderOrderRows() {
+            const container = document.getElementById('order-rows-container');
+            container.innerHTML = '';
+
+            SIZES.forEach(size => {
+                const row = orders[size];
+                const rowTotal = row.pendek + row.panjang + row.manset + row.rib;
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-50/80 border border-slate-200/80 rounded-xl p-2.5 transition focus-within:border-blue-400 focus-within:bg-blue-50/20';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center w-12 h-6 rounded-lg bg-slate-800 text-white text-xs font-bold tracking-wide">
+                                ${size}
+                            </span>
+                            <span class="text-[11px] text-slate-400 font-medium">Rasio: ${PRECISION_PCS_PER_KG[size]}/Kg</span>
+                        </div>
+                        <div class="text-xs font-bold text-slate-700">
+                            Subtotal: <span id="row-total-${size}" class="text-blue-600">${rowTotal}</span> pcs
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2">
+                        <div>
+                            <input type="number" min="0" inputmode="numeric" value="${row.pendek}" 
+                                oninput="updateOrderQty('${size}', 'pendek', this.value)"
+                                onfocus="this.select()"
+                                class="w-full text-center bg-white border border-slate-300 rounded-lg py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                aria-label="${size} Lengan Pendek">
+                        </div>
+                        <div>
+                            <input type="number" min="0" inputmode="numeric" value="${row.panjang}" 
+                                oninput="updateOrderQty('${size}', 'panjang', this.value)"
+                                onfocus="this.select()"
+                                class="w-full text-center bg-white border border-slate-300 rounded-lg py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                aria-label="${size} Lengan Panjang">
+                        </div>
+                        <div>
+                            <input type="number" min="0" inputmode="numeric" value="${row.manset}" 
+                                oninput="updateOrderQty('${size}', 'manset', this.value)"
+                                onfocus="this.select()"
+                                class="w-full text-center bg-white border border-slate-300 rounded-lg py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                aria-label="${size} Lengan Pendek Manset">
+                        </div>
+                        <div>
+                            <input type="number" min="0" inputmode="numeric" value="${row.rib}" 
+                                oninput="updateOrderQty('${size}', 'rib', this.value)"
+                                onfocus="this.select()"
+                                class="w-full text-center bg-white border border-slate-300 rounded-lg py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                aria-label="${size} Lengan Panjang RIB">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function updateOrderQty(size, type, val) {
+            const parsed = Math.max(0, parseInt(val, 10) || 0);
+            orders[size][type] = parsed;
+            
+            // Update subtotal baris
+            const row = orders[size];
+            const sub = row.pendek + row.panjang + row.manset + row.rib;
+            const subEl = document.getElementById(`row-total-${size}`);
+            if (subEl) subEl.textContent = sub;
+
+            recalculate();
+        }
+
+        function resetOrders() {
+            SIZES.forEach(size => {
+                orders[size] = { pendek: 0, panjang: 0, manset: 0, rib: 0 };
+            });
+            renderOrderRows();
+            recalculate();
+            showToast('Semua jumlah pesanan di-reset ke 0');
+        }
+
+        function fillSampleOrders() {
+            orders = JSON.parse(JSON.stringify(SAMPLE_ORDERS));
+            renderOrderRows();
+            recalculate();
+            showToast('Data contoh spreadsheet (197 pcs) dimuat');
+        }
+
+        // 6. INTI LOGIKA PERHITUNGAN (SESUAI RUMUS SPREADSHEET)
+        function recalculate() {
+            const fabric = document.getElementById('select-fabric').value;
+            const color = document.getElementById('select-color').value;
+            const model = document.getElementById('select-model').value;
+            const ratioMode = document.getElementById('select-ratio-mode').value;
+            const includeSewing = document.getElementById('toggle-sewing').checked;
+            const sellingPrice = Math.max(0, parseFloat(document.getElementById('input-selling-price').value) || 0);
+
+            // Update Badge Spesifikasi & Info Ongkos Jahit
+            document.getElementById('badge-fabric-summary').textContent = `${fabric} • ${color}`;
+            const sewRate = masterData.sewingRates[model];
+            document.getElementById('info-sewing-rate').textContent = `Pendek ${formatRp(sewRate.pendek)} • Panjang ${formatRp(sewRate.panjang)}`;
+
+            // Hitung total per kategori lengan & total keseluruhan
+            let totalPendek = 0;
+            let totalPanjang = 0;
+            let totalManset = 0;
+            let totalRibLengan = 0;
+            let totalPcs = 0;
+            let precisionMainFabricKg = 0;
+
+            SIZES.forEach(size => {
+                const r = orders[size];
+                const sizeTotal = r.pendek + r.panjang + r.manset + r.rib;
+                totalPendek += r.pendek;
+                totalPanjang += r.panjang;
+                totalManset += r.manset;
+                totalRibLengan += r.rib;
+                totalPcs += sizeTotal;
+
+                // Hitung kebutuhan presisi per ukuran jika mode presisi aktif
+                precisionMainFabricKg += sizeTotal / PRECISION_PCS_PER_KG[size];
+            });
+
+            // Update ringkasan di tab Pesanan & Header
+            document.getElementById('header-total-pcs').textContent = `${totalPcs} Pcs`;
+            document.getElementById('table-grand-total').textContent = totalPcs;
+            document.getElementById('summary-sleeve-breakdown').textContent = 
+                `Pdk: ${totalPendek} • Pjg: ${totalPanjang} • Mst: ${totalManset} • RIB: ${totalRibLengan}`;
+
+            // Kebutuhan Kain Utama (Kg)
+            // Mode Standar Spreadsheet: Total Pcs / 5
+            // Mode Presisi: Sum(Pcs_ukuran / Rasio_ukuran)
+            const mainFabricKg = ratioMode === 'standard' ? (totalPcs / 5) : precisionMainFabricKg;
+
+            // Kebutuhan RIB & Manset (Kg) sesuai formula spreadsheet
+            let ribKaosKg = 0;
+            let ribPanjangKg = 0;
+            let mansetPendekKg = 0;
+
+            if (totalPcs > 0) {
+                // RIB Leher Kaos = 5% dari kebutuhan kain utama
+                ribKaosKg = mainFabricKg * 0.05;
+                // RIB Lengan Panjang = porsi lengan panjang * kebutuhan kain utama * 7%
+                ribPanjangKg = ((totalPanjang + totalRibLengan) / totalPcs) * mainFabricKg * 0.07;
+                // Manset Lengan Pendek = porsi pendek+manset * kebutuhan kain utama * 5%
+                mansetPendekKg = (totalManset / totalPcs) * mainFabricKg * 0.05;
+            }
+
+            const totalAllKg = mainFabricKg + ribKaosKg + ribPanjangKg + mansetPendekKg;
+
+            // Ambil Harga Satuan per Kg dari Master Data
+            const mainPriceObj = masterData.fabricPrices[fabric][color];
+            const mainPriceEcer = mainPriceObj.ecer;
+            const mainPriceRoll = mainPriceObj.roll;
+
+            const ribPriceEcer = masterData.ribPrices[fabric][color];
+            // Sesuai spreadsheet: saat Roll, harga RIB mengambil harga Roll kain utama (jika toggle aktif)
+            const ribPriceRoll = masterData.ribRollMatchesMainRoll ? mainPriceRoll : ribPriceEcer;
+
+            // Hitung Biaya Rupiah per Komponen Kain
+            const costMainEcer = mainFabricKg * mainPriceEcer;
+            const costMainRoll = mainFabricKg * mainPriceRoll;
+
+            const costRibKaosEcer = ribKaosKg * ribPriceEcer;
+            const costRibKaosRoll = ribKaosKg * ribPriceRoll;
+
+            const costRibPanjangEcer = ribPanjangKg * ribPriceEcer;
+            const costRibPanjangRoll = ribPanjangKg * ribPriceRoll;
+
+            const costMansetEcer = mansetPendekKg * ribPriceEcer;
+            const costMansetRoll = mansetPendekKg * ribPriceRoll;
+
+            const totalFabricCostEcer = costMainEcer + costRibKaosEcer + costRibPanjangEcer + costMansetEcer;
+            const totalFabricCostRoll = costMainRoll + costRibKaosRoll + costRibPanjangRoll + costMansetRoll;
+
+            // Hitung Biaya Cutting + Jahit
+            const totalShortSleevePcs = totalPendek + totalManset;
+            const totalLongSleevePcs = totalPanjang + totalRibLengan;
+            const totalSewingCost = includeSewing 
+                ? (totalShortSleevePcs * sewRate.pendek) + (totalLongSleevePcs * sewRate.panjang)
+                : 0;
+
+            // Modal per Pcs
+            const fabricCostPerPcsEcer = totalPcs > 0 ? totalFabricCostEcer / totalPcs : 0;
+            const fabricCostPerPcsRoll = totalPcs > 0 ? totalFabricCostRoll / totalPcs : 0;
+            const sewingCostPerPcs = totalPcs > 0 ? totalSewingCost / totalPcs : 0;
+
+            const hppPerPcsEcer = fabricCostPerPcsEcer + sewingCostPerPcs;
+            const hppPerPcsRoll = fabricCostPerPcsRoll + sewingCostPerPcs;
+
+            // Simpan hasil untuk keperluan Salin WhatsApp
+            lastCalculationResult = {
+                fabric, color, model, ratioMode, includeSewing,
+                totalPcs, totalPendek, totalPanjang, totalManset, totalRibLengan,
+                mainFabricKg, ribKaosKg, ribPanjangKg, mansetPendekKg, totalAllKg,
+                mainPriceEcer, mainPriceRoll, ribPriceEcer, ribPriceRoll,
+                costMainEcer, costMainRoll, costRibKaosEcer, costRibKaosRoll,
+                costRibPanjangEcer, costRibPanjangRoll, costMansetEcer, costMansetRoll,
+                totalFabricCostEcer, totalFabricCostRoll,
+                totalSewingCost, fabricCostPerPcsEcer, fabricCostPerPcsRoll,
+                sewingCostPerPcs, hppPerPcsEcer, hppPerPcsRoll
+            };
+
+            // UPDATE UI TAB 2 (BELANJA & HPP)
+            document.getElementById('header-total-kg').textContent = formatKg(totalAllKg);
+            document.getElementById('header-hpp-roll').textContent = formatRp(hppPerPcsRoll);
+            document.getElementById('badge-total-kg').textContent = `Total: ${formatKg(totalAllKg)}`;
+
+            document.getElementById('card-ecer-fabric-total').textContent = formatRp(totalFabricCostEcer);
+            document.getElementById('card-ecer-hpp').textContent = formatRp(hppPerPcsEcer);
+            document.getElementById('card-roll-fabric-total').textContent = formatRp(totalFabricCostRoll);
+            document.getElementById('card-roll-hpp').textContent = formatRp(hppPerPcsRoll);
+
+            // Persentase hemat Roll vs Ecer
+            const savingPct = totalFabricCostEcer > 0 
+                ? Math.round(((totalFabricCostEcer - totalFabricCostRoll) / totalFabricCostEcer) * 100) 
+                : 0;
+            document.getElementById('badge-hemat').textContent = `Hemat ${savingPct}%`;
+
+            // Catatan Rumus
+            document.getElementById('formula-note').textContent = ratioMode === 'standard'
+                ? 'Mode Standar Spreadsheet: Estimasi 1 Kg = 5 pcs rata-rata, RIB Kaos 5%, RIB Lengan Panjang 7%, Manset Lengan Pendek 5%.'
+                : 'Mode Presisi Ukuran: Estimasi XS=5 pcs/kg, S-L=4 pcs/kg, XL-XXXXL=3 pcs/kg. Lebih akurat untuk order dominan ukuran besar.';
+
+            // Render List Belanja Kain
+            const breakdownList = document.getElementById('fabric-breakdown-list');
+            breakdownList.innerHTML = `
+                <div class="py-2.5 flex items-center justify-between">
+                    <div>
+                        <span class="font-bold text-slate-800 block">1. Kain Utama (${fabric} - ${color})</span>
+                        <span class="text-[11px] text-slate-500">Ecer ${formatRp(mainPriceEcer)}/kg • Roll ${formatRp(mainPriceRoll)}/kg</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded text-xs">${formatKg(mainFabricKg)}</span>
+                        <span class="block text-[11px] font-semibold text-emerald-700 mt-0.5">Roll: ${formatRp(costMainRoll)}</span>
+                    </div>
+                </div>
+                <div class="py-2.5 flex items-center justify-between">
+                    <div>
+                        <span class="font-bold text-slate-800 block">2. RIB Leher Kaos (5%)</span>
+                        <span class="text-[11px] text-slate-500">Ecer ${formatRp(ribPriceEcer)}/kg • Roll ${formatRp(ribPriceRoll)}/kg</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-extrabold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-xs">${formatKg(ribKaosKg)}</span>
+                        <span class="block text-[11px] font-semibold text-emerald-700 mt-0.5">Roll: ${formatRp(costRibKaosRoll)}</span>
+                    </div>
+                </div>
+                <div class="py-2.5 flex items-center justify-between">
+                    <div>
+                        <span class="font-bold text-slate-800 block">3. RIB Lengan Panjang (7%)</span>
+                        <span class="text-[11px] text-slate-500">Untuk ${totalLongSleevePcs} pcs lengan panjang</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-extrabold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-xs">${formatKg(ribPanjangKg)}</span>
+                        <span class="block text-[11px] font-semibold text-emerald-700 mt-0.5">Roll: ${formatRp(costRibPanjangRoll)}</span>
+                    </div>
+                </div>
+                <div class="py-2.5 flex items-center justify-between">
+                    <div>
+                        <span class="font-bold text-slate-800 block">4. Manset Lengan Pendek (5%)</span>
+                        <span class="text-[11px] text-slate-500">Untuk ${totalManset} pcs pendek+manset</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-extrabold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-xs">${formatKg(mansetPendekKg)}</span>
+                        <span class="block text-[11px] font-semibold text-emerald-700 mt-0.5">Roll: ${formatRp(costMansetRoll)}</span>
+                    </div>
+                </div>
+            `;
+
+            // Render Tabel Struktur HPP per Pcs
+            const hppTbody = document.getElementById('hpp-detail-tbody');
+            hppTbody.innerHTML = `
+                <tr>
+                    <td class="py-2.5 font-medium text-slate-700">Modal Kain & RIB / Pcs</td>
+                    <td class="py-2.5 text-right font-semibold text-slate-800">${formatRp(fabricCostPerPcsEcer)}</td>
+                    <td class="py-2.5 text-right font-semibold text-emerald-700">${formatRp(fabricCostPerPcsRoll)}</td>
+                </tr>
+                <tr>
+                    <td class="py-2.5 font-medium text-slate-700">
+                        Cutting + Jahit (${model})
+                        <span class="block text-[10px] text-slate-400">${includeSewing ? 'Rata-rata tertimbang' : 'Dinonaktifkan'}</span>
+                    </td>
+                    <td class="py-2.5 text-right font-semibold text-slate-800">${formatRp(sewingCostPerPcs)}</td>
+                    <td class="py-2.5 text-right font-semibold text-emerald-700">${formatRp(sewingCostPerPcs)}</td>
+                </tr>
+                <tr class="bg-slate-50 font-bold">
+                    <td class="py-2.5 text-slate-900">TOTAL HPP / PCS</td>
+                    <td class="py-2.5 text-right text-amber-700">${formatRp(hppPerPcsEcer)}</td>
+                    <td class="py-2.5 text-right text-emerald-700 text-sm">${formatRp(hppPerPcsRoll)}</td>
+                </tr>
+            `;
+
+            // Hitung Profit
+            const profitPerPcs = sellingPrice - hppPerPcsRoll;
+            const totalRevenue = sellingPrice * totalPcs;
+            const totalProfit = profitPerPcs * totalPcs;
+            const marginPct = sellingPrice > 0 ? ((profitPerPcs / sellingPrice) * 100).toFixed(1) : '0.0';
+
+            const profitEl = document.getElementById('profit-per-pcs');
+            profitEl.textContent = formatRp(profitPerPcs);
+            profitEl.className = `text-sm font-extrabold ${profitPerPcs >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+
+            document.getElementById('profit-margin-pct').textContent = `${marginPct}%`;
+            document.getElementById('profit-total-order').textContent = formatRp(totalProfit);
+            document.getElementById('total-revenue-order').textContent = `Omzet: ${formatRp(totalRevenue)}`;
+        }
+
+        function setMarginPreset(multiplier) {
+            if (!lastCalculationResult) return;
+            const baseHpp = lastCalculationResult.hppPerPcsRoll;
+            const targetPrice = Math.ceil((baseHpp * multiplier) / 500) * 500;
+            document.getElementById('input-selling-price').value = targetPrice;
+            recalculate();
+        }
+
+        // 7. RENDER & EDIT MASTER HARGA
+        function renderMasterTables() {
+            const selectedFab = document.getElementById('master-fabric-select').value;
+            document.getElementById('toggle-rib-roll-match').checked = masterData.ribRollMatchesMainRoll;
+
+            // 1. Editor Harga Kain Utama
+            const fabEditor = document.getElementById('master-fabric-editor');
+            fabEditor.innerHTML = '';
+            COLORS.forEach(col => {
+                const prices = masterData.fabricPrices[selectedFab][col];
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200/70';
+                row.innerHTML = `
+                    <div class="col-span-4 text-xs font-bold text-slate-700">${col}</div>
+                    <div class="col-span-4">
+                        <label class="block text-[9px] text-slate-400 uppercase">Ecer</label>
+                        <input type="number" step="500" value="${prices.ecer}" 
+                            onchange="updateMasterFabric('${selectedFab}', '${col}', 'ecer', this.value)"
+                            class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500">
+                    </div>
+                    <div class="col-span-4">
+                        <label class="block text-[9px] text-emerald-600 uppercase font-semibold">Roll</label>
+                        <input type="number" step="500" value="${prices.roll}" 
+                            onchange="updateMasterFabric('${selectedFab}', '${col}', 'roll', this.value)"
+                            class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-emerald-700 outline-none focus:border-emerald-500">
+                    </div>
+                `;
+                fabEditor.appendChild(row);
+            });
+
+            // 2. Editor Harga RIB
+            const ribEditor = document.getElementById('master-rib-editor');
+            ribEditor.innerHTML = '';
+            COLORS.forEach(col => {
+                const ribPrice = masterData.ribPrices[selectedFab][col];
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-50 p-2 rounded-xl border border-slate-200/70';
+                row.innerHTML = `
+                    <span class="text-xs font-bold text-slate-700">RIB ${selectedFab} - ${col}</span>
+                    <div class="w-32">
+                        <input type="number" step="500" value="${ribPrice}" 
+                            onchange="updateMasterRib('${selectedFab}', '${col}', this.value)"
+                            class="w-full text-right bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500">
+                    </div>
+                `;
+                ribEditor.appendChild(row);
+            });
+
+            // 3. Editor Ongkos Cutting + Jahit
+            const sewEditor = document.getElementById('master-sewing-editor');
+            sewEditor.innerHTML = '';
+            MODELS.forEach(mod => {
+                const rates = masterData.sewingRates[mod];
+                const row = document.createElement('div');
+                row.className = 'grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200/70';
+                row.innerHTML = `
+                    <div class="col-span-4 text-xs font-bold text-slate-700">${mod}</div>
+                    <div class="col-span-4">
+                        <label class="block text-[9px] text-slate-400 uppercase">L. Pendek</label>
+                        <input type="number" step="500" value="${rates.pendek}" 
+                            onchange="updateMasterSewing('${mod}', 'pendek', this.value)"
+                            class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500">
+                    </div>
+                    <div class="col-span-4">
+                        <label class="block text-[9px] text-slate-400 uppercase">L. Panjang</label>
+                        <input type="number" step="500" value="${rates.panjang}" 
+                            onchange="updateMasterSewing('${mod}', 'panjang', this.value)"
+                            class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500">
+                    </div>
+                `;
+                sewEditor.appendChild(row);
+            });
+        }
+
+        function updateMasterFabric(fab, col, tier, val) {
+            masterData.fabricPrices[fab][col][tier] = Math.max(0, parseFloat(val) || 0);
+            saveMasterData();
+            recalculate();
+            showToast(`Harga ${fab} ${col} diperbarui`);
+        }
+
+        function updateMasterRib(fab, col, val) {
+            masterData.ribPrices[fab][col] = Math.max(0, parseFloat(val) || 0);
+            saveMasterData();
+            recalculate();
+            showToast(`Harga RIB ${fab} ${col} diperbarui`);
+        }
+
+        function updateMasterSewing(mod, sleeve, val) {
+            masterData.sewingRates[mod][sleeve] = Math.max(0, parseFloat(val) || 0);
+            saveMasterData();
+            recalculate();
+            showToast(`Ongkos jahit ${mod} diperbarui`);
+        }
+
+        function saveMasterSettings() {
+            masterData.ribRollMatchesMainRoll = document.getElementById('toggle-rib-roll-match').checked;
+            saveMasterData();
+            recalculate();
+            showToast('Pengaturan harga RIB Roll disimpan');
+        }
+
+        function resetMasterPrices() {
+            masterData = JSON.parse(JSON.stringify(DEFAULT_MASTER_DATA));
+            saveMasterData();
+            renderMasterTables();
+            recalculate();
+            showToast('Master harga dikembalikan ke default spreadsheet');
+        }
+
+        // 8. NAVIGASI TAB BAWAH
+        function switchTab(tabName) {
+            const tabs = ['pesanan', 'hpp', 'master'];
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`nav-btn-${t}`);
+                if (t === tabName) {
+                    section.classList.remove('hidden');
+                    btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-blue-600 bg-blue-50/80 font-semibold transition';
+                } else {
+                    section.classList.add('hidden');
+                    btn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 px-2 rounded-xl text-slate-500 hover:bg-slate-50 font-medium transition';
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // 9. FITUR SALIN RINGKASAN KE WHATSAPP
+        function copySummaryToWhatsApp() {
+            if (!lastCalculationResult) return;
+            const r = lastCalculationResult;
+            
+            const lines = [
+                `*ESTIMASI BELANJA KAIN & HPP KONVEKSI*`,
+                `Bahan: *${r.fabric}* (${r.color})`,
+                `Model: *${r.model}* | Total Order: *${r.totalPcs} Pcs*`,
+                `----------------------------------`,
+                `*Rincian Pesanan:*`,
+                `• L. Pendek: ${r.totalPendek} pcs`,
+                `• L. Panjang: ${r.totalPanjang} pcs`,
+                `• Pendek + Manset: ${r.totalManset} pcs`,
+                `• Panjang + RIB: ${r.totalRibLengan} pcs`,
+                `----------------------------------`,
+                `*Estimasi Kebutuhan Kain (${formatKg(r.totalAllKg)}):*`,
+                `• Kain Utama: ${formatKg(r.mainFabricKg)}`,
+                `• RIB Kaos (5%): ${formatKg(r.ribKaosKg)}`,
+                `• RIB Lengan Pjg (7%): ${formatKg(r.ribPanjangKg)}`,
+                `• Manset Lengan Pdk (5%): ${formatKg(r.mansetPendekKg)}`,
+                `----------------------------------`,
+                `*Total Belanja Bahan:*`,
+                `• Harga Ecer (<25Kg): *${formatRp(r.totalFabricCostEcer)}*`,
+                `• Harga Roll (>25Kg): *${formatRp(r.totalFabricCostRoll)}*`,
+                r.includeSewing ? `• Ongkos Cutting+Jahit: ${formatRp(r.totalSewingCost)}` : '',
+                `----------------------------------`,
+                `*Estimasi HPP / Pcs:*`,
+                `• HPP Ecer: *${formatRp(r.hppPerPcsEcer)} / pcs*`,
+                `• HPP Roll: *${formatRp(r.hppPerPcsRoll)} / pcs*`
+            ].filter(Boolean).join('\n');
+
+            // Gunakan textarea tersembunyi + document.execCommand('copy') agar kompatibel dengan iFrame
+            const textArea = document.createElement('textarea');
+            textArea.value = lines;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            document.body.appendChild(textArea);
+            textArea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Ringkasan berhasil disalin! Siap paste ke WhatsApp');
+            } catch (err) {
+                showToast('Gagal menyalin teks');
+            }
+            document.body.removeChild(textArea);
+        }
+
+        // 10. INISIALISASI APLIKASI SAAT HALAMAN DIMUAT
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            renderOrderRows();
+            renderMasterTables();
+            recalculate();
+        });
+    </script>
+</body>
+</html>
